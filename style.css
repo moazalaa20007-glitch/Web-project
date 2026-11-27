@@ -1,0 +1,131 @@
+body {
+    margin: 0;
+    padding: 20px;
+    background: linear-gradient(to right, #141e30, #243b55);
+    color: #222;
+    font-family: Arial, sans-serif;
+    text-align: center;
+}
+
+.page {
+    max-width: 500px;
+    margin: auto;
+}
+
+h1 {
+    color: white;
+}
+
+.box {
+    background-color: white;
+    padding: 20px;
+    margin-bottom: 16px;
+    border: 1px solid #d4d4d4;
+}
+
+.box h2 {
+    color: #123775;
+    margin-top: 0;
+}
+
+label {
+    display: block;
+    margin: 12px 0 5px;
+}
+
+form input,
+form select {
+    width: 85%;
+    padding: 9px;
+    border: 1px solid gray;
+    font-size: 16px;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.add-button {
+    display: block;
+    margin: 15px auto 0;
+    padding: 10px 20px;
+    background-color: #123775;
+    color: white;
+    border: none;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th,
+td {
+    padding: 8px;
+    border: 1px solid #d4d4d4;
+}
+
+th {
+    background-color: #e9edf2;
+}
+
+.calculator {
+    max-width: 360px;
+    margin: 20px auto;
+    padding: 8px;
+    background-color: #202831;
+    color: white;
+    border-radius: 10px;
+}
+
+.calculator-title {
+    text-align: left;
+    padding: 10px;
+    font-size: 14px;
+}
+
+.calculator h2 {
+    text-align: left;
+    margin: 10px;
+}
+
+#display {
+    width: 100%;
+    height: 90px;
+    padding: 12px;
+    box-sizing: border-box;
+    background-color: #202831;
+    color: white;
+    border: none;
+    text-align: right;
+    font-size: 44px;
+}
+
+.keys {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+}
+
+.keys button {
+    height: 52px;
+    background-color: #333d48;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    font-size: 21px;
+    cursor: pointer;
+}
+
+.keys .clear-all {
+    grid-column: span 2;
+}
+
+.keys .number {
+    background-color: #414b55;
+}
+
+.keys .equal {
+    background-color: #76d6e9;
+    color: black;
+}
