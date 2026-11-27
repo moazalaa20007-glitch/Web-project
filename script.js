@@ -45,7 +45,7 @@ function add(number) {
     if (newNumber || display.value == "Error") {
         display.value = "0";
         newNumber = false;
-    }s
+    }
 
     if (number == ".") {
 
