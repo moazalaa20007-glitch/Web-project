@@ -13,6 +13,13 @@
 
         <h1>Expense Tracker</h1>
 
+        <!-- Date and Time -->
+
+        <div class="datetime">
+            <p id="date"></p>
+            <p id="time"></p>
+        </div>
+
         <div class="box">
 
             <h2>Add Expense</h2>
@@ -64,47 +71,20 @@
 
         </div>
 
-        <div class="calculator">
+        <div class="box">
 
-            <div class="calculator-title">Calculator</div>
+            <h2>Expenses Chart</h2>
 
-            <h2>Standard</h2>
-
-            <input type="text" id="display" value="0" readonly>
-
-            <div class="keys">
-
-                <button class="clear-all" onclick="clearAll()">C</button>
-                <button onclick="remove()">⌫</button>
-                <button onclick="operation('/')">÷</button>
-
-                <button class="number" onclick="add('7')">7</button>
-                <button class="number" onclick="add('8')">8</button>
-                <button class="number" onclick="add('9')">9</button>
-                <button onclick="operation('*')">×</button>
-
-                <button class="number" onclick="add('4')">4</button>
-                <button class="number" onclick="add('5')">5</button>
-                <button class="number" onclick="add('6')">6</button>
-                <button onclick="operation('-')">−</button>
-
-                <button class="number" onclick="add('1')">1</button>
-                <button class="number" onclick="add('2')">2</button>
-                <button class="number" onclick="add('3')">3</button>
-                <button onclick="operation('+')">+</button>
-
-                <button class="number" onclick="changeSign()">+/−</button>
-                <button class="number" onclick="add('0')">0</button>
-                <button class="number" onclick="add('.')">.</button>
-                <button class="equal" onclick="calculate()">=</button>
-
+            <div class="chart-container">
+                <canvas id="expenseChart"></canvas>
             </div>
 
         </div>
 
     </div>
 
-<script src="script.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="script.js"></script>
 
 </body>
 </html>
