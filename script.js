@@ -1,19 +1,14 @@
-// Expense Tracker
-
 var form = document.getElementById("expenseForm");
 var list = document.getElementById("list");
+
 var total = 0;
-
-
-// Categories totals
 
 var food = 0;
 var transport = 0;
 var study = 0;
 var other = 0;
 
-
-// Create Pie Chart
+var expenses = JSON.parse(localStorage.getItem("expenses")) || [];
 
 var chart = new Chart(document.getElementById("expenseChart"), {
 
@@ -24,7 +19,6 @@ var chart = new Chart(document.getElementById("expenseChart"), {
 
         datasets: [{
             data: [0, 0, 0, 0],
-
             backgroundColor: [
                 "#3498db",
                 "#e67e22",
@@ -36,20 +30,7 @@ var chart = new Chart(document.getElementById("expenseChart"), {
 
 });
 
-
-// Add Expense
-
-form.addEventListener("submit", function(event) {
-
-    event.preventDefault();
-
-    var name = document.getElementById("name").value.trim();
-    var amount = Number(document.getElementById("amount").value);
-    var category = document.getElementById("category").value;
-
-    if (name == "" || amount <= 0) {
-        return;
-    }
+function addExpenseToPage(name, amount, category) {
 
     var row = list.insertRow();
 
@@ -57,49 +38,72 @@ form.addEventListener("submit", function(event) {
     row.insertCell().textContent = amount.toFixed(2);
     row.insertCell().textContent = category;
 
-
-    // Calculate Total
-
     total = total + amount;
 
     document.getElementById("total").textContent =
         total.toFixed(2);
 
-
-    // Calculate Category Totals
-
     if (category == "Food") {
         food = food + amount;
     }
-
     else if (category == "Transport") {
         transport = transport + amount;
     }
-
     else if (category == "Study") {
         study = study + amount;
     }
-
-    else if (category == "Other") {
+    else {
         other = other + amount;
     }
 
-
-    // Update Pie Chart
-
     chart.data.datasets[0].data = [
-        food,
-        transport,
-        study,
-        other
+        food, transport, study, other
     ];
 
     chart.update();
+}
+
+// Load Saved Expenses
+
+expenses.forEach(function(expense) {
+
+    addExpenseToPage(
+        expense.name,
+        Number(expense.amount),
+        expense.category
+    );
+
+});
+
+// Add New Expense
+
+form.addEventListener("submit", function(event) {
+
+    event.preventDefault();
+
+    var name = document.getElementById("name").value;
+    var amount = Number(document.getElementById("amount").value);
+    var category = document.getElementById("category").value;
+
+    if (name == "" || amount <= 0) {
+        return;
+    }
+
+    var expense = {
+        name: name,
+        amount: amount,
+        category: category
+    };
+
+    expenses.push(expense);
+
+    localStorage.setItem("expenses", JSON.stringify(expenses));
+
+    addExpenseToPage(name, amount, category);
 
     form.reset();
 
 });
-
 
 // Date and Time
 
