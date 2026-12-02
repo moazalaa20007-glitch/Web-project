@@ -4,7 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+
     <title>Expense Tracker</title>
+
     <link rel="stylesheet" href="style.css">
 </head>
 
@@ -53,16 +55,21 @@
             <h2>Expense List</h2>
 
             <table>
+
                 <thead>
                     <tr>
                         <th>Name</th>
                         <th>Amount (EGP)</th>
                         <th>Category</th>
+                        <th>Delete</th>
                     </tr>
                 </thead>
 
                 <tbody id="list"></tbody>
+
             </table>
+
+            <p id="status"></p>
 
             <p>
                 Total:
@@ -88,4 +95,5 @@
     <script src="script.js"></script>
 
 </body>
+
 </html>

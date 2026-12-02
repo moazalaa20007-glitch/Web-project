@@ -1,24 +1,21 @@
-var form = document.getElementById("expenseForm");
-var list = document.getElementById("list");
+const form = document.getElementById("expenseForm");
+const list = document.getElementById("list");
+const statusBox = document.getElementById("status");
 
-var total = 0;
+const categories = ["Food", "Transport", "Study", "Other"];
 
-var food = 0;
-var transport = 0;
-var study = 0;
-var other = 0;
+let expenses = [];
 
-var expenses = JSON.parse(localStorage.getItem("expenses")) || [];
-
-var chart = new Chart(document.getElementById("expenseChart"), {
+const chart = new Chart(document.getElementById("expenseChart"), {
 
     type: "pie",
 
     data: {
-        labels: ["Food", "Transport", "Study", "Other"],
+        labels: categories,
 
         datasets: [{
             data: [0, 0, 0, 0],
+
             backgroundColor: [
                 "#3498db",
                 "#e67e22",
@@ -26,54 +23,184 @@ var chart = new Chart(document.getElementById("expenseChart"), {
                 "#9b59b6"
             ]
         }]
+    },
+
+    options: {
+        plugins: {
+            legend: {
+                position: "bottom",
+
+                labels: {
+                    usePointStyle: true,
+                    pointStyle: "circle",
+                    boxWidth: 10,
+                    padding: 10
+                }
+            }
+        }
     }
 
 });
 
-function addExpenseToPage(name, amount, category) {
+// Check Expense Data
 
-    var row = list.insertRow();
+function isValid(expense) {
 
-    row.insertCell().textContent = name;
-    row.insertCell().textContent = amount.toFixed(2);
-    row.insertCell().textContent = category;
+    return expense &&
+        typeof expense.name === "string" &&
+        expense.name.trim() !== "" &&
+        Number.isFinite(Number(expense.amount)) &&
+        Number(expense.amount) > 0 &&
+        categories.includes(expense.category);
 
-    total = total + amount;
+}
+
+// Save Expenses To Server
+
+async function saveToServer() {
+
+    try {
+
+        const response = await fetch("api.php", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify(expenses)
+
+        });
+
+        if (!response.ok) {
+            throw new Error("Server Error");
+        }
+
+        statusBox.textContent = "";
+
+    }
+
+    catch (error) {
+
+        statusBox.textContent =
+            "Could not save data. Run Apache using XAMPP.";
+
+    }
+
+}
+
+// Display Expenses
+
+function render() {
+
+    list.innerHTML = "";
+
+    let total = 0;
+
+    const sums = {
+        Food: 0,
+        Transport: 0,
+        Study: 0,
+        Other: 0
+    };
+
+    expenses.forEach(function(expense, index) {
+
+        const row = list.insertRow();
+
+        row.insertCell().textContent = expense.name;
+
+        row.insertCell().textContent =
+            expense.amount.toFixed(2);
+
+        row.insertCell().textContent = expense.category;
+
+        // Delete Button
+
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.className = "delete-button";
+        button.textContent = "Delete";
+
+        button.addEventListener("click", function() {
+
+            expenses.splice(index, 1);
+
+            render();
+
+            saveToServer();
+
+        });
+
+        row.insertCell().appendChild(button);
+
+        total += expense.amount;
+
+        sums[expense.category] += expense.amount;
+
+    });
+
+    // Display Total
 
     document.getElementById("total").textContent =
         total.toFixed(2);
 
-    if (category == "Food") {
-        food = food + amount;
-    }
-    else if (category == "Transport") {
-        transport = transport + amount;
-    }
-    else if (category == "Study") {
-        study = study + amount;
-    }
-    else {
-        other = other + amount;
-    }
+    // Update Chart
 
-    chart.data.datasets[0].data = [
-        food, transport, study, other
-    ];
+    chart.data.datasets[0].data = categories.map(function(category) {
+
+        return sums[category];
+
+    });
 
     chart.update();
+
 }
 
-// Load Saved Expenses
+// Load Expenses From Server
 
-expenses.forEach(function(expense) {
+async function loadFromServer() {
 
-    addExpenseToPage(
-        expense.name,
-        Number(expense.amount),
-        expense.category
-    );
+    try {
 
-});
+        const response = await fetch("api.php");
+
+        if (!response.ok) {
+            throw new Error("Server Error");
+        }
+
+        const data = await response.json();
+
+        expenses = (Array.isArray(data) ? data : [])
+            .filter(isValid)
+            .map(function(expense) {
+
+                return {
+                    name: expense.name.trim(),
+                    amount: Number(expense.amount),
+                    category: expense.category
+                };
+
+            });
+
+        statusBox.textContent = "";
+
+    }
+
+    catch (error) {
+
+        expenses = [];
+
+        statusBox.textContent =
+            "Could not load data. Run Apache using XAMPP.";
+
+    }
+
+    render();
+
+}
 
 // Add New Expense
 
@@ -81,15 +208,19 @@ form.addEventListener("submit", function(event) {
 
     event.preventDefault();
 
-    var name = document.getElementById("name").value;
-    var amount = Number(document.getElementById("amount").value);
-    var category = document.getElementById("category").value;
+    const name = document.getElementById("name").value.trim();
 
-    if (name == "" || amount <= 0) {
+    const amount = Number(
+        document.getElementById("amount").value
+    );
+
+    const category = document.getElementById("category").value;
+
+    if (name === "" || amount <= 0) {
         return;
     }
 
-    var expense = {
+    const expense = {
         name: name,
         amount: amount,
         category: category
@@ -97,9 +228,9 @@ form.addEventListener("submit", function(event) {
 
     expenses.push(expense);
 
-    localStorage.setItem("expenses", JSON.stringify(expenses));
+    render();
 
-    addExpenseToPage(name, amount, category);
+    saveToServer();
 
     form.reset();
 
@@ -109,7 +240,7 @@ form.addEventListener("submit", function(event) {
 
 function updateTime() {
 
-    var now = new Date();
+    const now = new Date();
 
     document.getElementById("date").textContent =
         now.toDateString();
@@ -122,3 +253,7 @@ function updateTime() {
 updateTime();
 
 setInterval(updateTime, 1000);
+
+// Start
+
+loadFromServer();
