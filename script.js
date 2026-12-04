@@ -1,259 +1,223 @@
-const form = document.getElementById("expenseForm");
-const list = document.getElementById("list");
-const statusBox = document.getElementById("status");
+const STORAGE_KEY = 'expenses.v2';
+const LEGACY_KEY = 'expenses';
+const CATEGORIES = ['Food', 'Transport', 'Study', 'Other'];
+const COLORS = {
+  Food: '#0f766e',
+  Transport: '#c2703d',
+  Study: '#4c5fd5',
+  Other: '#8a8f98'
+};
 
-const categories = ["Food", "Transport", "Study", "Other"];
+const form = document.getElementById('expense-form');
+const nameInput = document.getElementById('name');
+const amountInput = document.getElementById('amount');
+const categoryInput = document.getElementById('category');
+const listEl = document.getElementById('list');
+const emptyEl = document.getElementById('empty');
+const totalEl = document.getElementById('total');
+const canvas = document.getElementById('chart');
 
-let expenses = [];
+let expenses = loadExpenses();
+let chart = null;
 
-const chart = new Chart(document.getElementById("expenseChart"), {
+function loadExpenses() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_KEY);
+    const data = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(data)) return [];
+    return data.filter(isValid).map(function (item) {
+      return {
+        name: String(item.name).trim().slice(0, 100),
+        amount: Number(item.amount),
+        category: item.category
+      };
+    });
+  } catch (err) {
+    return [];
+  }
+}
 
-    type: "pie",
+function isValid(item) {
+  return (
+    item &&
+    typeof item.name === 'string' &&
+    item.name.trim() !== '' &&
+    isFinite(Number(item.amount)) &&
+    Number(item.amount) > 0 &&
+    CATEGORIES.indexOf(item.category) !== -1
+  );
+}
 
-    data: {
-        labels: categories,
+function saveExpenses() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
+  } catch (err) {
+    console.warn('Could not save expenses', err);
+  }
+}
 
-        datasets: [{
-            data: [0, 0, 0, 0],
+function money(value) {
+  return 'EGP ' + value.toFixed(2);
+}
 
-            backgroundColor: [
-                "#3498db",
-                "#e67e22",
-                "#2ecc71",
-                "#9b59b6"
-            ]
-        }]
-    },
+function renderList() {
+  listEl.innerHTML = '';
 
-    options: {
+  expenses.forEach(function (expense, index) {
+    const li = document.createElement('li');
+    li.className = 'item';
+
+    const dot = document.createElement('span');
+    dot.className = 'dot';
+    dot.style.background = COLORS[expense.category] || COLORS.Other;
+
+    const name = document.createElement('span');
+    name.className = 'item-name';
+    name.textContent = expense.name;
+
+    const cat = document.createElement('span');
+    cat.className = 'item-cat';
+    cat.textContent = expense.category;
+
+    const amount = document.createElement('span');
+    amount.className = 'item-amount';
+    amount.textContent = money(expense.amount);
+
+    const del = document.createElement('button');
+    del.className = 'del';
+    del.type = 'button';
+    del.title = 'Delete';
+    del.textContent = '\u00d7';
+    del.addEventListener('click', function () {
+      expenses.splice(index, 1);
+      saveExpenses();
+      renderAll();
+    });
+
+    li.appendChild(dot);
+    li.appendChild(name);
+    li.appendChild(cat);
+    li.appendChild(amount);
+    li.appendChild(del);
+    listEl.appendChild(li);
+  });
+
+  emptyEl.style.display = expenses.length ? 'none' : 'block';
+}
+
+function renderTotal() {
+  const total = expenses.reduce(function (sum, expense) {
+    return sum + expense.amount;
+  }, 0);
+  totalEl.textContent = money(total);
+  return total;
+}
+
+function renderChart() {
+  const totals = {};
+  CATEGORIES.forEach(function (category) {
+    totals[category] = 0;
+  });
+  expenses.forEach(function (expense) {
+    totals[expense.category] += expense.amount;
+  });
+
+  const used = CATEGORIES.filter(function (category) {
+    return totals[category] > 0;
+  });
+
+  const hasData = used.length > 0;
+  const labels = hasData ? used : ['No expenses'];
+  const values = hasData
+    ? used.map(function (category) {
+        return totals[category];
+      })
+    : [1];
+  const colors = hasData
+    ? used.map(function (category) {
+        return COLORS[category];
+      })
+    : ['#e8e4dc'];
+
+  if (!chart) {
+    chart = new Chart(canvas, {
+      type: 'doughnut',
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            data: values,
+            backgroundColor: colors,
+            borderColor: '#ffffff',
+            borderWidth: 3,
+            hoverOffset: 6
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '58%',
         plugins: {
-            legend: {
-                position: "bottom",
-
-                labels: {
-                    usePointStyle: true,
-                    pointStyle: "circle",
-                    boxWidth: 10,
-                    padding: 10
-                }
+          legend: {
+            position: 'bottom',
+            labels: {
+              usePointStyle: true,
+              pointStyle: 'circle',
+              boxWidth: 9,
+              boxHeight: 9,
+              padding: 14,
+              font: { size: 13 }
             }
+          },
+          tooltip: {
+            enabled: hasData,
+            callbacks: {
+              label: function (context) {
+                const value = context.parsed;
+                return ' ' + money(value);
+              }
+            }
+          }
         }
-    }
-
-});
-
-// Check Expense Data
-
-function isValid(expense) {
-
-    return expense &&
-        typeof expense.name === "string" &&
-        expense.name.trim() !== "" &&
-        Number.isFinite(Number(expense.amount)) &&
-        Number(expense.amount) > 0 &&
-        categories.includes(expense.category);
-
-}
-
-// Save Expenses To Server
-
-async function saveToServer() {
-
-    try {
-
-        const response = await fetch("api.php", {
-
-            method: "POST",
-
-            headers: {
-                "Content-Type": "application/json"
-            },
-
-            body: JSON.stringify(expenses)
-
-        });
-
-        if (!response.ok) {
-            throw new Error("Server Error");
-        }
-
-        statusBox.textContent = "";
-
-    }
-
-    catch (error) {
-
-        statusBox.textContent =
-            "Could not save data. Run Apache using XAMPP.";
-
-    }
-
-}
-
-// Display Expenses
-
-function render() {
-
-    list.innerHTML = "";
-
-    let total = 0;
-
-    const sums = {
-        Food: 0,
-        Transport: 0,
-        Study: 0,
-        Other: 0
-    };
-
-    expenses.forEach(function(expense, index) {
-
-        const row = list.insertRow();
-
-        row.insertCell().textContent = expense.name;
-
-        row.insertCell().textContent =
-            expense.amount.toFixed(2);
-
-        row.insertCell().textContent = expense.category;
-
-        // Delete Button
-
-        const button = document.createElement("button");
-
-        button.type = "button";
-        button.className = "delete-button";
-        button.textContent = "Delete";
-
-        button.addEventListener("click", function() {
-
-            expenses.splice(index, 1);
-
-            render();
-
-            saveToServer();
-
-        });
-
-        row.insertCell().appendChild(button);
-
-        total += expense.amount;
-
-        sums[expense.category] += expense.amount;
-
+      }
     });
-
-    // Display Total
-
-    document.getElementById("total").textContent =
-        total.toFixed(2);
-
-    // Update Chart
-
-    chart.data.datasets[0].data = categories.map(function(category) {
-
-        return sums[category];
-
-    });
-
+  } else {
+    chart.data.labels = labels;
+    chart.data.datasets[0].data = values;
+    chart.data.datasets[0].backgroundColor = colors;
+    chart.options.plugins.tooltip.enabled = hasData;
     chart.update();
-
+  }
 }
 
-// Load Expenses From Server
-
-async function loadFromServer() {
-
-    try {
-
-        const response = await fetch("api.php");
-
-        if (!response.ok) {
-            throw new Error("Server Error");
-        }
-
-        const data = await response.json();
-
-        expenses = (Array.isArray(data) ? data : [])
-            .filter(isValid)
-            .map(function(expense) {
-
-                return {
-                    name: expense.name.trim(),
-                    amount: Number(expense.amount),
-                    category: expense.category
-                };
-
-            });
-
-        statusBox.textContent = "";
-
-    }
-
-    catch (error) {
-
-        expenses = [];
-
-        statusBox.textContent =
-            "Could not load data. Run Apache using XAMPP.";
-
-    }
-
-    render();
-
+function renderAll() {
+  renderList();
+  renderTotal();
+  renderChart();
 }
 
-// Add New Expense
+form.addEventListener('submit', function (event) {
+  event.preventDefault();
 
-form.addEventListener("submit", function(event) {
+  const name = nameInput.value.trim();
+  const amount = Number(amountInput.value);
+  const category = categoryInput.value;
 
-    event.preventDefault();
+  if (name === '' || !isFinite(amount) || amount <= 0) {
+    return;
+  }
 
-    const name = document.getElementById("name").value.trim();
+  expenses.push({
+    name: name.slice(0, 100),
+    amount: amount,
+    category: CATEGORIES.indexOf(category) !== -1 ? category : 'Other'
+  });
 
-    const amount = Number(
-        document.getElementById("amount").value
-    );
-
-    const category = document.getElementById("category").value;
-
-    if (name === "" || amount <= 0) {
-        return;
-    }
-
-    const expense = {
-        name: name,
-        amount: amount,
-        category: category
-    };
-
-    expenses.push(expense);
-
-    render();
-
-    saveToServer();
-
-    form.reset();
-
+  saveExpenses();
+  renderAll();
+  form.reset();
+  nameInput.focus();
 });
 
-// Date and Time
-
-function updateTime() {
-
-    const now = new Date();
-
-    document.getElementById("date").textContent =
-        now.toDateString();
-
-    document.getElementById("time").textContent =
-        now.toLocaleTimeString();
-
-}
-
-updateTime();
-
-setInterval(updateTime, 1000);
-
-// Start
-
-loadFromServer();
+renderAll();

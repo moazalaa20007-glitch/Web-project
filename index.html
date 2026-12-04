@@ -1,99 +1,62 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-
-    <title>Expense Tracker</title>
-
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Expense Tracker</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
-
 <body>
+  <main class="shell">
+    <header class="head">
+      <h1>Expenses</h1>
+      <p class="sub">Track what you spend, sorted by category.</p>
+    </header>
 
-    <div class="page">
+    <section class="card">
+      <form id="expense-form" class="form" autocomplete="off">
+        <label class="field">
+          <span>What did you buy?</span>
+          <input id="name" type="text" placeholder="Coffee" maxlength="100" required />
+        </label>
+        <label class="field">
+          <span>Amount</span>
+          <input id="amount" type="number" min="0.01" step="0.01" placeholder="25" required />
+        </label>
+        <label class="field">
+          <span>Category</span>
+          <select id="category">
+            <option>Food</option>
+            <option>Transport</option>
+            <option>Study</option>
+            <option>Other</option>
+          </select>
+        </label>
+        <button class="btn" type="submit">Add expense</button>
+      </form>
+    </section>
 
-        <h1>Expense Tracker</h1>
-
-        <div class="datetime">
-            <p id="date"></p>
-            <p id="time"></p>
+    <section class="grid">
+      <div class="card">
+        <h2>History</h2>
+        <ul id="list" class="list"></ul>
+        <p id="empty" class="empty">Nothing here yet.</p>
+        <div class="total">
+          <span>Total</span>
+          <strong id="total">EGP 0.00</strong>
         </div>
+      </div>
 
-        <div class="box">
-
-            <h2>Add Expense</h2>
-
-            <form id="expenseForm">
-
-                <label>Expense Name</label>
-                <input type="text" id="name" required>
-
-                <label>Amount (EGP)</label>
-                <input type="number" id="amount" min="0.01" step="0.01" required>
-
-                <label>Category</label>
-
-                <select id="category">
-                    <option>Food</option>
-                    <option>Transport</option>
-                    <option>Study</option>
-                    <option>Other</option>
-                </select>
-
-                <button type="submit" class="add-button">
-                    Add Expense
-                </button>
-
-            </form>
-
+      <div class="card">
+        <h2>By category</h2>
+        <div class="chart-wrap">
+          <canvas id="chart"></canvas>
         </div>
+      </div>
+    </section>
+  </main>
 
-        <div class="box">
-
-            <h2>Expense List</h2>
-
-            <table>
-
-                <thead>
-                    <tr>
-                        <th>Name</th>
-                        <th>Amount (EGP)</th>
-                        <th>Category</th>
-                        <th>Delete</th>
-                    </tr>
-                </thead>
-
-                <tbody id="list"></tbody>
-
-            </table>
-
-            <p id="status"></p>
-
-            <p>
-                Total:
-                <strong id="total">0.00</strong>
-                EGP
-            </p>
-
-        </div>
-
-        <div class="box">
-
-            <h2>Expenses Chart</h2>
-
-            <div class="chart-container">
-                <canvas id="expenseChart"></canvas>
-            </div>
-
-        </div>
-
-    </div>
-
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="script.js"></script>
-
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="script.js"></script>
 </body>
-
 </html>
